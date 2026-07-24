@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Blocos de Foco & Dias Centralizados de Reunião</title>
+<style>
+  :root{
+    --bg: #0f1115;
+    --bg-alt: #161a22;
+    --card: #1b2029;
+    --accent: #6ee7b7;
+    --accent-2: #60a5fa;
+    --accent-3: #f472b6;
+    --warn: #fbbf24;
+    --text: #eef1f6;
+    --muted: #9aa4b2;
+    --border: #2a303c;
+    --radius: 18px;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0; padding:0; height:100%;
+    background: radial-gradient(1200px 800px at 80% -10%, #1a2a2a 0%, transparent 60%),
+                radial-gradient(1000px 700px at -10% 110%, #1a2333 0%, transparent 60%),
+                var(--bg);
+    color: var(--text);
+    font-family: "Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+    overflow: hidden;
+  }
+  .deck{
+    position:relative;
+    width:100vw; height:100vh;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .slide{
+    display:none;
+    width:min(1100px, 92vw);
+    height:min(640px, 86vh);
+    background: linear-gradient(180deg, var(--card), var(--bg-alt));
+    border:1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 56px 64px;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.04);
+    position:relative;
+    overflow:hidden;
+    animation: fadeIn .35s ease;
+  }
+  .slide.active{ display:flex; flex-direction:column; }
+  @keyframes fadeIn{ from{opacity:0; transform: translateY(10px);} to{opacity:1; transform:none;} }
+
+  .kicker{
+    text-transform:uppercase;
+    letter-spacing:.14em;
+    font-size:12.5px;
+    font-weight:700;
+    color: var(--accent);
+    margin-bottom:14px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .kicker::before{
+    content:""; width:8px; height:8px; border-radius:50%;
+    background: var(--accent); display:inline-block;
+  }
+  h1{ font-size:44px; line-height:1.15; margin:0 0 18px; font-weight:800; letter-spacing:-0.01em; }
+  h2{ font-size:32px; margin:0 0 20px; font-weight:800; letter-spacing:-0.01em; }
+  h3{ font-size:20px; margin:0 0 8px; font-weight:700; }
+  p{ font-size:17px; line-height:1.55; color: var(--muted); margin:0 0 12px; }
+  .lead{ font-size:19px; color: var(--text); }
+  ul{ margin:0; padding-left:0; list-style:none; }
+  li{ font-size:16.5px; line-height:1.55; color: var(--muted); margin-bottom:10px; padding-left:26px; position:relative; }
+  li::before{
+    content:"→"; position:absolute; left:0; color: var(--accent-2); font-weight:700;
+  }
+  .grid{ display:grid; gap:18px; flex:1; min-height:0; }
+  .grid.cols-2{ grid-template-columns:1fr 1fr; }
+  .grid.cols-3{ grid-template-columns:repeat(3,1fr); }
+  .card{
+    background: rgba(255,255,255,0.03);
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:20px 22px;
+    display:flex; flex-direction:column; gap:6px;
+  }
+  .card .tag{
+    font-size:11.5px; font-weight:700; text-transform:uppercase; letter-spacing:.08em;
+    color:var(--bg); background:var(--accent); display:inline-block;
+    padding:3px 10px; border-radius:999px; width:fit-content; margin-bottom:6px;
+  }
+  .tag.blue{ background:var(--accent-2); }
+  .tag.pink{ background:var(--accent-3); }
+  .tag.warn{ background:var(--warn); }
+  .stat{
+    font-size:40px; font-weight:800; color:var(--accent); line-height:1;
+  }
+  .stat.blue{ color:var(--accent-2); }
+  .stat.pink{ color:var(--accent-3); }
+  .stat-label{ font-size:14px; color:var(--muted); margin-top:6px; }
+  .quote{
+    font-size:22px; font-style:italic; color:var(--text); line-height:1.5;
+    border-left:3px solid var(--accent); padding-left:20px; margin: 8px 0;
+  }
+  .quote-src{ font-size:14px; color:var(--muted); margin-top:10px; font-style:normal; }
+  .footer-row{ margin-top:auto; display:flex; justify-content:space-between; align-items:center; padding-top:18px; border-top:1px solid var(--border); }
+  .badge{ font-size:12.5px; color:var(--muted); }
+  .cover{ align-items:flex-start; justify-content:center; }
+  .cover h1{ font-size:56px; max-width:820px; }
+  .cover .sub{ font-size:20px; color:var(--muted); max-width:680px; }
+  .cover .meta{ margin-top:auto; display:flex; gap:24px; }
+  .meta .item{ font-size:13px; color:var(--muted); }
+  .meta .item b{ color:var(--text); display:block; font-size:15px; }
+  .timeline{ display:flex; flex-direction:column; gap:14px; flex:1; justify-content:center; }
+  .tl-item{ display:flex; gap:16px; align-items:flex-start; }
+  .tl-dot{ width:12px; height:12px; border-radius:50%; background:var(--accent); margin-top:6px; flex-shrink:0; }
+  .tl-item.b .tl-dot{ background:var(--accent-2); }
+  .tl-item.p .tl-dot{ background:var(--accent-3); }
+  table{ width:100%; border-collapse:collapse; font-size:15px; }
+  th,td{ text-align:left; padding:10px 12px; border-bottom:1px solid var(--border); }
+  th{ color:var(--accent); text-transform:uppercase; font-size:12px; letter-spacing:.06em; }
+  td{ color:var(--muted); }
+  td.strong{ color:var(--text); font-weight:600; }
+  .pill-row{ display:flex; gap:10px; flex-wrap:wrap; margin-top:10px; }
+  .pill{ font-size:13px; padding:6px 12px; border-radius:999px; background:rgba(255,255,255,0.05); border:1px solid var(--border); color:var(--muted); }
+
+  /* Progress + nav */
+  .progress{
+    position:fixed; top:0; left:0; height:4px; background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    transition: width .3s ease; z-index:10;
+  }
+  .nav{
+    position:fixed; bottom:22px; left:50%; transform:translateX(-50%);
+    display:flex; align-items:center; gap:14px;
+    background: rgba(20,24,32,0.85); backdrop-filter: blur(8px);
+    border:1px solid var(--border); border-radius:999px;
+    padding:8px 10px; z-index:10;
+  }
+  .nav button{
+    width:38px; height:38px; border-radius:50%; border:1px solid var(--border);
+    background: var(--bg-alt); color:var(--text); cursor:pointer; font-size:16px;
+    display:flex; align-items:center; justify-content:center; transition: all .15s;
+  }
+  .nav button:hover{ background: var(--accent); color:#0b0d10; }
+  .nav .count{ font-size:13px; color:var(--muted); min-width:52px; text-align:center; }
+  .hint{ position:fixed; bottom:22px; right:24px; font-size:12px; color:var(--muted); z-index:10; }
+
+  @media print{
+    :root{
+      --bg: #ffffff;
+      --bg-alt: #ffffff;
+      --card: #ffffff;
+      --text: #14181f;
+      --muted: #4a5568;
+      --border: #d7dce3;
+      --accent: #0f9d68;
+      --accent-2: #1d4ed8;
+      --accent-3: #be185d;
+      --warn: #92400e;
+    }
+    *{ animation:none !important; transition:none !important; }
+    html, body{
+      background:#ffffff !important;
+      overflow:visible !important;
+      height:auto !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .nav, .hint, .progress{ display:none !important; }
+    .deck{ height:auto; display:block; width:auto; }
+    .slide{
+      display:flex !important;
+      opacity:1 !important;
+      transform:none !important;
+      width:auto;
+      height:100vh;
+      margin:0;
+      border-radius:0;
+      border:none;
+      box-shadow:none;
+      page-break-after: always;
+      break-after: page;
+      background:#ffffff !important;
+    }
+    .card{ background:#f5f7fa !important; border:1px solid var(--border) !important; }
+    .tag{ color:#ffffff !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="progress" id="progress" style="width:0%"></div>
+
+<div class="deck">
+
+  <!-- 1. CAPA -->
+  <section class="slide active cover">
+    <div class="kicker">Proposta de Time · Produtividade & Foco</div>
+    <h1>Blocos de Foco e Dias Centralizados de Reunião</h1>
+    <p class="sub">Uma proposta baseada em estudos e casos reais para reduzir a fragmentação da agenda, proteger o deep work em tarefas complexas e manter o ritmo colaborativo — sem interrupções constantes.</p>
+  </section>
+
+  <!-- 2. O PROBLEMA -->
+  <section class="slide">
+    <div class="kicker">O Problema</div>
+    <h2>Nossa agenda está fragmentada</h2>
+    <div class="grid cols-2">
+      <div class="card">
+        <div class="tag">Contexto</div>
+        <h3>Somos uma estrutura cross</h3>
+        <p>Além das reuniões internas do time, recebemos convites constantes de outras áreas de negócio, o que multiplica os pontos de interrupção ao longo do dia.</p>
+      </div>
+      <div class="card">
+        <div class="tag blue">Sintoma</div>
+        <h3>Reuniões espalhadas na semana</h3>
+        <p>Sem um padrão, reuniões de 30–60 min quebram os dias em blocos pequenos, tornando difícil iniciar tarefas complexas com qualidade.</p>
+      </div>
+      <div class="card">
+        <div class="tag pink">Consequência</div>
+        <h3>Trabalho profundo fica para "depois"</h3>
+        <p>Tarefas que exigem concentração (análise, desenvolvimento, escrita, revisão) são empurradas para o fim do dia ou fora do expediente.</p>
+      </div>
+      <div class="card">
+        <div class="tag warn">Risco</div>
+        <h3>Ritmo colaborativo também sofre</h3>
+        <p>Reuniões picadas ao longo da semana também prejudicam quem depende de decisões rápidas e alinhamentos — ninguém sai ganhando.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. CUSTO OCULTO -->
+  <section class="slide">
+    <div class="kicker">O que a ciência diz</div>
+    <h2>O custo oculto da troca de contexto</h2>
+    <div class="grid cols-3">
+      <div class="card">
+        <div class="stat">23 min</div>
+        <div class="stat-label">Tempo médio para retomar o foco total após uma interrupção (Gloria Mark, UC Irvine)</div>
+      </div>
+      <div class="card">
+        <div class="stat blue">~2h</div>
+        <div class="stat-label">Bloco mínimo estimado por especialistas em deep work para gerar trabalho de alto valor cognitivo</div>
+      </div>
+      <div class="card">
+        <div class="stat pink">40%</div>
+        <div class="stat-label">Perda estimada de tempo produtivo ao alternar constantemente entre tarefas diferentes (American Psychological Association)</div>
+      </div>
+    </div>
+    <div class="quote">"Não é o número de reuniões que mais nos custa — é a fragmentação entre elas, que impede o cérebro de entrar em estado de foco profundo."</div>
+    <p class="quote-src">Referência conceitual: Cal Newport, <i>Deep Work</i> (2016); Gloria Mark, <i>Attention Span</i> (2023)</p>
+  </section>
+
+  <!-- 4. DEEP WORK -->
+  <section class="slide">
+    <div class="kicker">Conceito Central</div>
+    <h2>Deep Work: por que blocos protegidos importam</h2>
+    <div class="grid cols-2">
+      <div class="card">
+        <h3>Trabalho raso (Shallow Work)</h3>
+        <p>Tarefas operacionais, respostas rápidas, reuniões de status. Toleram interrupção e podem ser feitas em blocos curtos.</p>
+      </div>
+      <div class="card">
+        <h3>Trabalho profundo (Deep Work)</h3>
+        <p>Análises complexas, design de solução, código, escrita estratégica. Exigem concentração ininterrupta e blocos longos e protegidos.</p>
+      </div>
+    </div>
+    <p class="lead" style="margin-top:6px;">A proposta não é eliminar reuniões — é <b style="color:var(--text)">separar no tempo</b> o trabalho que exige colaboração síncrona do trabalho que exige concentração individual.</p>
+  </section>
+
+  <!-- 5. CASE SHOPIFY -->
+  <section class="slide">
+    <div class="kicker">Cases Reais</div>
+    <h2>Empresas que já centralizaram reuniões</h2>
+    <div class="grid cols-2">
+      <div class="card">
+        <div class="tag">Shopify · 2023</div>
+        <h3>"Expurgo de calendário"</h3>
+        <p>Cancelou +12 mil reuniões recorrentes com mais de 2 pessoas; só voltavam se alguém remarcasse conscientemente. Resultado estimado: ~322 mil horas devolvidas/ano.</p>
+      </div>
+      <div class="card">
+        <div class="tag blue">Asana & Meta</div>
+        <h3>"No-Meeting Wednesdays"</h3>
+        <p>Um dia inteiro sem reuniões internas, dedicado a trabalho focado — mesma lógica do nosso teste na quarta-feira.</p>
+      </div>
+    </div>
+    <p class="lead" style="margin-top:6px;">Padrão comum: forçar a pergunta <b style="color:var(--text)">"essa reunião ainda precisa existir?"</b> e concentrar a colaboração em janelas previsíveis.</p>
+  </section>
+
+  <!-- 6. DECISÃO DA DAILY -->
+  <section class="slide">
+    <div class="kicker">Decisão da Daily de Hoje</div>
+    <h2>Nosso primeiro passo: quarta-feira à tarde</h2>
+    <div class="grid cols-2">
+      <div class="card">
+        <div class="tag">Combinado no time</div>
+        <h3>Bloco de foco: quarta, período da tarde</h3>
+        <p>Sem reuniões internas nesse período. Times de negócio também serão avisados para não agendar reuniões recorrentes nesse horário.</p>
+      </div>
+      <div class="card">
+        <div class="tag blue">Por que começar pequeno</div>
+        <h3>Um bloco só, fácil de testar e ajustar</h3>
+        <p>Como somos cross-funcionais, começar com um único bloco reduz o atrito de negociação externa e valida o modelo antes de expandir.</p>
+      </div>
+    </div>
+    <p class="lead" style="margin-top:6px;">Se funcionar, podemos expandir para mais dias/blocos nos próximos ciclos.</p>
+  </section>
+
+  <!-- 7. REGRAS DE PROTEÇÃO -->
+  <section class="slide">
+    <div class="kicker">Como Proteger o Bloco</div>
+    <h2>Regras práticas para a quarta à tarde</h2>
+    <div class="grid cols-2">
+      <div class="card">
+        <h3>1. Bloqueio na agenda</h3>
+        <p>Evento recorrente "Foco — não perturbe" toda quarta à tarde, visível para o time e para as áreas parceiras.</p>
+      </div>
+      <div class="card">
+        <h3>2. Status no Teams</h3>
+        <p>Status "Não perturbe" ativo durante o bloco; mensagens ficam na fila, sem expectativa de resposta imediata.</p>
+      </div>
+      <div class="card">
+        <h3>3. Rota de urgência</h3>
+        <p>Um canal combinado (ligação direta ou "@urgente") para os casos realmente críticos que justificam quebrar o bloco.</p>
+      </div>
+      <div class="card">
+        <h3>4. Aviso aos times de negócio</h3>
+        <p>Comunicar a nova janela indisponível para os principais parceiros, evitando convites automáticos nesse horário.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. COMO VAMOS AVALIAR -->
+  <section class="slide">
+    <div class="kicker">Como Vamos Avaliar</div>
+    <h2>Teste de 4 semanas na quarta à tarde</h2>
+    <div class="grid cols-2">
+      <div class="card">
+        <div class="tag">Durante o teste</div>
+        <ul>
+          <li>Bloco respeitado, sem reuniões internas nem externas</li>
+          <li>Feedback informal na Daily a cada semana</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="tag blue">Ao final</div>
+        <ul>
+          <li>Nº de reuniões evitadas/realocadas no período</li>
+          <li>Pesquisa rápida: "senti mais foco?"</li>
+          <li>Feedback dos times de negócio parceiros</li>
+        </ul>
+      </div>
+    </div>
+    <p class="lead" style="margin-top:6px;">Com base nisso, decidimos juntos se expandimos o modelo para outros dias/blocos.</p>
+  </section>
+
+  <!-- 9. FONTES -->
+  <section class="slide">
+    <div class="kicker">Referências</div>
+    <h2>Fontes e leituras de apoio</h2>
+    <ul style="flex:1;">
+      <li>Cal Newport — <i>Deep Work</i> (2016)</li>
+      <li>Gloria Mark (UC Irvine) — custo de troca de contexto; <i>Attention Span</i> (2023)</li>
+      <li>Microsoft Human Factors Lab — EEG sobre estresse em reuniões consecutivas (Work Trend Index)</li>
+      <li>Shopify — "Calendar Purge" (2023)</li>
+      <li>Asana / Meta — "No-Meeting Wednesdays"</li>
+    </ul>
+  </section>
+
+</div>
+
+<div class="nav">
+  <button id="prev" aria-label="Anterior">‹</button>
+  <div class="count" id="count">1 / 15</div>
+  <button id="next" aria-label="Próximo">›</button>
+</div>
+<div class="hint">Use ← → ou espaço · Imprima (Ctrl/Cmd+P) para exportar em PDF</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const total = slides.length;
+  let idx = 0;
+
+  function render(){
+    slides.forEach((s,i)=> s.classList.toggle('active', i===idx));
+    document.getElementById('count').textContent = (idx+1) + ' / ' + total;
+    document.getElementById('progress').style.width = ((idx+1)/total*100) + '%';
+  }
+  function go(delta){
+    idx = Math.min(total-1, Math.max(0, idx+delta));
+    render();
+  }
+
+  document.getElementById('prev').addEventListener('click', ()=>go(-1));
+  document.getElementById('next').addEventListener('click', ()=>go(1));
+
+  window.addEventListener('keydown', (e)=>{
+    if(['ArrowRight','ArrowDown','PageDown',' '].includes(e.key)){ e.preventDefault(); go(1); }
+    if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){ e.preventDefault(); go(-1); }
+    if(e.key === 'Home'){ idx = 0; render(); }
+    if(e.key === 'End'){ idx = total-1; render(); }
+  });
+
+  // swipe support
+  let touchX = null;
+  window.addEventListener('touchstart', e=> touchX = e.touches[0].clientX);
+  window.addEventListener('touchend', e=>{
+    if(touchX===null) return;
+    const dx = e.changedTouches[0].clientX - touchX;
+    if(Math.abs(dx) > 50) go(dx < 0 ? 1 : -1);
+    touchX = null;
+  });
+
+  render();
+</script>
+
+</body>
+</html>
